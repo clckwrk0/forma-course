@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORMA — a form-finding laboratory</title>
+<script>
+  window.__errs = [];
+  window.onerror = function(m, s, l) { window.__errs.push(m + ' @' + l); return false; };
+</script>
+<script src="p5.min.js"></script>
+<script>p5.disableFriendlyErrors = true;</script>
+<script>
+  if (!window.p5) { document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"><\/script>'); }
+</script>
+<style>
+  :root{
+    --bg:#0b0e14; --ink:#e8e3d5; --dim:#8a93a8; --line:#232b3d;
+    --brass:#e0a458; --steel:#7fd4d4; --stone:#d8c9a8; --rust:#c14b3a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:14px/1.45 system-ui,'Segoe UI',sans-serif;overflow:hidden}
+  #app{display:flex;height:100vh}
+  #ui{width:322px;min-width:322px;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#0e121c,#0a0d14);border-right:1px solid var(--line);overflow-y:auto;
+    scrollbar-width:thin;scrollbar-color:#2a3346 transparent}
+  #ui::-webkit-scrollbar{width:8px}
+  #ui::-webkit-scrollbar-thumb{background:#232b3d;border-radius:4px}
+  #ui::-webkit-scrollbar-track{background:transparent}
+  #brand{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+  #brand h1{font:700 30px/1 Georgia,'Times New Roman',serif;letter-spacing:.16em;margin:0;color:var(--stone)}
+  #brand .sub{margin:7px 0 0;color:var(--dim);font-size:12px;letter-spacing:.05em}
+  #brand .sub span{color:var(--brass)}
+  #chapters{display:flex;flex-direction:column}
+  .chbtn{display:flex;gap:12px;align-items:baseline;text-align:left;background:none;border:none;
+    border-bottom:1px solid var(--line);border-left:3px solid transparent;padding:11px 18px;cursor:pointer;color:var(--dim)}
+  .chbtn .numeral{font:italic 15px Georgia,serif;color:var(--brass);opacity:.55;min-width:18px}
+  .chbtn .nm b{display:block;font-weight:600;font-size:13.5px;color:inherit;letter-spacing:.02em}
+  .chbtn .nm i{font:italic 11px Georgia,serif;opacity:.75}
+  .chbtn:hover{color:var(--ink)}
+  .chbtn.on{color:var(--ink);border-left-color:var(--brass);background:linear-gradient(90deg,rgba(224,164,88,.07),transparent)}
+  .panel{display:none;padding:14px 20px 22px;border-bottom:1px solid var(--line)}
+  .panel.on{display:block}
+  .panel h2{font:600 17px Georgia,serif;margin:0 0 2px;color:var(--ink)}
+  .eq{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--steel);margin:2px 0 10px}
+  .legend{display:flex;flex-wrap:wrap;gap:5px 12px;margin:0 0 14px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim)}
+  .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .ctl{margin:0 0 12px}
+  .ctl label{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);letter-spacing:.03em;margin-bottom:5px}
+  .ctl output{font-family:ui-monospace,Menlo,monospace;color:var(--brass)}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:3px;background:#2a3346;border-radius:2px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+    background:var(--brass);border:2px solid #0a0d14;box-shadow:0 0 0 1px var(--brass);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--brass);border:2px solid #0a0d14;cursor:pointer}
+  .pills{display:flex;gap:8px;margin:0 0 12px}
+  .pills button{flex:1;background:none;border:1px solid var(--line);color:var(--dim);font-size:11.5px;padding:6px 4px;border-radius:4px;cursor:pointer}
+  .pills button.on{border-color:var(--brass);color:var(--brass);background:rgba(224,164,88,.08)}
+  .btnrow{display:flex;gap:8px;margin:0 0 12px}
+  .btnrow button,.bigbtn{background:none;border:1px solid var(--line);color:var(--dim);font-size:12px;
+    padding:7px 10px;border-radius:4px;cursor:pointer;letter-spacing:.04em}
+  .btnrow button:hover,.bigbtn:hover{color:var(--ink);border-color:#3a4358}
+  .bigbtn{width:100%;border-color:var(--brass);color:var(--brass);font-weight:600;margin:0 0 12px}
+  .bigbtn:hover{background:rgba(224,164,88,.1);color:var(--stone)}
+  .caption{font-size:12.5px;color:var(--dim);line-height:1.65;margin:12px 0 0;border-top:1px dashed var(--line);padding-top:12px}
+  .caption b{color:var(--stone);font-weight:600}
+  footer{margin-top:auto;padding:14px 20px 18px;border-top:1px solid var(--line)}
+  .chk{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--dim);cursor:pointer}
+  .hint{font-size:10.5px;color:#59627a;margin:9px 0 0;line-height:1.6}
+  #stage{position:relative;flex:1;background:radial-gradient(115% 90% at 50% 34%, #141b2b 0%, #0b0e15 58%, #06070c 100%)}
+  #stage canvas{display:block}
+  #vignette{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(78% 78% at 50% 46%, transparent 55%, rgba(4,5,9,.55) 100%)}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="ui">
+    <header id="brand">
+      <h1>FORMA</h1>
+      <p class="sub">a form-finding laboratory<br><span>sculpture × structure</span></p>
+    </header>
+    <nav id="chapters"></nav>
+    <div id="panels"></div>
+    <footer>
+      <label class="chk"><input type="checkbox" id="autoRot" checked> auto-rotate</label>
+      <p class="hint">drag to orbit · scroll to zoom<br>keys 1–4 chapters · space rotates · S saves PNG</p>
+    </footer>
+  </aside>
+  <main id="stage"><div id="vignette"></div></main>
+</div>
+
+<script>
+/* ============================================================
+   FORMA — a form-finding laboratory
+   I. Catenary (Hooke/Gaudí)   II. Hypar (Candela)
+   III. Soap film (Plateau/Frei Otto)   IV. Tensegrity (Snelson/Fuller)
+   ============================================================ */
+
+const C = {
+  bg:    [11, 14, 20],
+  stone: [216, 201, 168],
+  brass: [224, 164, 88],
+  steel: [127, 212, 212],
+  rust:  [193, 75, 58],
+  grid:  [70, 82, 110],
+  dim:   [138, 147, 168]
+};
+const HEX = {
+  stone: '#d8c9a8', brass: '#e0a458', steel: '#7fd4d4', rust: '#c14b3a'
+};
+
+/* ---------- state ---------- */
+const ST = {
+  catenary:  { span: 240, sag: 120, blocks: 14, rows: 4, flip: 0, flipT: 0 },
+  hypar:     { c: 90, rulings: 16, membrane: true },
+  film:      { preset: 'catenoid', twist: 70, sep: 0.5, relax: 16 },
+  tensegrity:{ layers: 5, twist: 60, taper: 0.9 }
+};
+let mode = 'catenary';
+let camReady = false;
+let rot = 0, autoRot = true;
+let film = null, filmShake = 0;
+let dust = [];
+
+/* ---------- chapter definitions (drives the whole UI) ---------- */
+const CH = {
+  catenary: {
+    numeral: 'I', name: 'The Catenary', tag: 'Hooke 1675 · Gaudí',
+    eq: 'y = a·cosh(x/a) − a',
+    params: [
+      { id: 'span',   label: 'span',        min: 150, max: 320, step: 2,  val: 240 },
+      { id: 'sag',    label: 'load · sag',   min: 30,  max: 210, step: 2,  val: 120 },
+      { id: 'blocks', label: 'voussoirs',   min: 8,   max: 24,  step: 1,  val: 14 },
+      { id: 'rows',   label: 'vault rows',  min: 1,   max: 7,   step: 1,  val: 4 }
+    ],
+    extra: '<button class="bigbtn" id="flipBtn">INVERT — raise the arch</button>',
+    legend: [
+      [HEX.brass, 'tension — the hanging chain'],
+      [HEX.stone, 'compression — the inverted arch'],
+      [HEX.rust, 'hanging loads']
+    ],
+    caption: 'A chain hanging under its own weight takes the catenary curve — <b>pure tension, zero bending</b>. Invert it and every link sits in <b>pure compression</b>: the perfect masonry arch. Hooke, 1675: “as hangs the flexible line, so — but inverted — will stand the rigid arch.” <b>Gaudí</b> hung weighted strings upside-down and photographed them to find the geometry of the Sagrada Família; the Colònia Güell crypt follows one chain model almost exactly.'
+  },
+  hypar: {
+    numeral: 'II', name: 'The Hypar Shell', tag: 'Candela 1950s',
+    eq: 'y = c·x·z + c',
+    params: [
+      { id: 'c',        label: 'twist c',        min: 15, max: 170, step: 1, val: 90 },
+      { id: 'rulings',  label: 'rulings per family', min: 6, max: 34, step: 1, val: 16 },
+      { id: 'membrane', label: 'membrane', type: 'check', val: true }
+    ],
+    extra: '',
+    legend: [
+      [HEX.brass, 'ruling family A — straight'],
+      [HEX.steel, 'ruling family B — straight'],
+      [HEX.stone, 'membrane · all 4 edges are straight too']
+    ],
+    caption: 'One rule generates this shell: height = c·x·z. Every line you see — <b>both ruling families and all four edges — is ruler-straight</b>, yet together they weave a saddle. It is doubly curved (up one way, down the other), so it cannot fold flat: that is what let <b>Felix Candela</b> pour 4 cm concrete shells — Xochimilco, Los Manantiales (1958) — over 30 m spans. The formwork was literally straight boards.'
+  },
+  film: {
+    numeral: 'III', name: 'The Soap Film', tag: 'Plateau · Frei Otto',
+    eq: '∇²y = 0  →  mean curvature H → 0',
+    params: [
+      { id: 'sep',    label: 'ring separation (catenoid)', min: 0.15, max: 1.05, step: 0.01, val: 0.5 },
+      { id: 'twist',  label: 'wire twist (saddle)',        min: 15,   max: 110,  step: 1,    val: 70 },
+      { id: 'relax',  label: 'relaxation speed',           min: 2,    max: 40,   step: 1,    val: 16 }
+    ],
+    extra: '<div class="pills" id="filmPreset">'
+         + '<button data-pre="catenoid" class="on">two rings · catenoid</button>'
+         + '<button data-pre="saddle">saddle wire</button></div>'
+         + '<div class="btnrow"><button id="shakeBtn">shake the film</button>'
+         + '<button id="resetBtn">reset film</button></div>',
+    legend: [
+      [HEX.rust, 'pinned wire — the only fixed thing'],
+      [HEX.stone, 'membrane relaxing to zero mean curvature'],
+      [HEX.brass, 'the relaxing mesh']
+    ],
+    caption: 'Surface tension pulls a soap film flat against its neighbours until every point has <b>zero mean curvature</b> — a minimal surface. The mesh here does the same physics: each interior point drifts to the average of its four neighbours, frame after frame. <b>Frei Otto</b> form-found the Munich 1972 stadium roofs with real soap films. Pull the rings past ≈0.66 of their radius apart: the catenoid quivers, pinches to a thread and <b>snaps into two discs</b> — Plateau’s instability. Press <b>reset film</b> to re-dip.'
+  },
+  tensegrity: {
+    numeral: 'IV', name: 'The Tensegrity', tag: 'Snelson 1968 · Fuller',
+    eq: 'ΣF = 0 :  bars ∩ bars = ∅',
+    params: [
+      { id: 'layers', label: 'modules',        min: 1,   max: 9,    step: 1,    val: 5 },
+      { id: 'twist',  label: 'twist per module', min: 30, max: 95, step: 1,    val: 60 },
+      { id: 'taper',  label: 'taper',          min: 0.8, max: 0.98, step: 0.01, val: 0.9 }
+    ],
+    extra: '',
+    legend: [
+      [HEX.steel, 'bars — floating compression, never touching'],
+      [HEX.brass, 'cables — continuous tension'],
+      [HEX.stone, 'nodes']
+    ],
+    caption: 'Compression floating in a sea of tension: <b>no bar touches another</b> — only the cable net connects them, and the whole stands because tension and compression balance exactly. Sculptor <b>Kenneth Snelson</b> built Needle Tower (1968, 18 m of aluminium and stainless cable) as pure sculpture; <b>Buckminster Fuller</b> named the principle “tensegrity” and carried it into geodesic architecture.'
+  }
+};
+
+/* ============================================================
+   UI construction
+   ============================================================ */
+function buildUI() {
+  const nav = document.getElementById('chapters');
+  const panels = document.getElementById('panels');
+
+  Object.keys(CH).forEach(k => {
+    const ch = CH[k];
+    nav.insertAdjacentHTML('beforeend',
+      '<button class="chbtn" data-ch="' + k + '">'
+      + '<span class="numeral">' + ch.numeral + '</span>'
+      + '<span class="nm"><b>' + ch.name + '</b><i>' + ch.tag + '</i></span></button>');
+
+    let html = '<section class="panel" data-ch="' + k + '">'
+      + '<h2>' + ch.name + '</h2>'
+      + '<div class="eq">' + ch.eq + '</div>'
+      + '<div class="legend">' + ch.legend.map(l =>
+          '<span class="chip"><i style="background:' + l[0] + '"></i>' + l[1] + '</span>').join('') + '</div>'
+      + '<div class="controls">';
+
+    ch.params.forEach(p => {
+      if (p.type === 'check') {
+        html += '<div class="ctl"><label class="chk"><input type="checkbox" id="in-' + k + '-' + p.id + '"'
+             + (p.val ? ' checked' : '') + '> ' + p.label + '</label></div>';
+      } else {
+        html += '<div class="ctl"><label>' + p.label
+             + '<output id="out-' + k + '-' + p.id + '">' + p.val + '</output></label>'
+             + '<input type="range" id="in-' + k + '-' + p.id + '" min="' + p.min + '" max="' + p.max
+             + '" step="' + p.step + '" value="' + p.val + '"></div>';
+      }
+    });
+    html += ch.extra + '</div><p class="caption">' + ch.caption + '</p></section>';
+    panels.insertAdjacentHTML('beforeend', html);
+  });
+
+  /* wiring: chapter nav */
+  document.querySelectorAll('.chbtn').forEach(b =>
+    b.addEventListener('click', () => setChapter(b.dataset.ch)));
+
+  /* wiring: sliders + checkboxes */
+  Object.keys(CH).forEach(k => {
+    CH[k].params.forEach(p => {
+      const el = document.getElementById('in-' + k + '-' + p.id);
+      const out = document.getElementById('out-' + k + '-' + p.id);
+      el.addEventListener('input', () => {
+        if (p.type === 'check') { ST[k][p.id] = el.checked; }
+        else {
+          ST[k][p.id] = parseFloat(el.value);
+          out.textContent = (p.step < 1) ? el.value : el.value;
+        }
+      });
+    });
+  });
+
+  /* wiring: chapter-specific buttons */
+  const flipBtn = document.getElementById('flipBtn');
+  flipBtn.addEventListener('click', () => {
+    const c = ST.catenary;
+    c.flipT = (c.flipT === 0) ? 1 : 0;
+    flipBtn.textContent = (c.flipT === 0) ? 'INVERT — raise the arch' : 'RELAX — hang the chain again';
+  });
+  document.querySelectorAll('#filmPreset button').forEach(b =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#filmPreset button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      ST.film.preset = b.dataset.pre;
+      buildFilm();
+    }));
+  document.getElementById('shakeBtn').addEventListener('click', () => { filmShake = 16; });
+  document.getElementById('resetBtn').addEventListener('click', () => { buildFilm(); });
+  document.getElementById('autoRot').addEventListener('change', e => { autoRot = e.target.checked; });
+
+  setChapter('catenary');
+}
+
+function setChapter(k) {
+  mode = k;
+  document.querySelectorAll('.chbtn').forEach(b => b.classList.toggle('on', b.dataset.ch === k));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.dataset.ch === k));
+  if (k === 'film' && !film) buildFilm();
+  if (camReady) {
+    const CAMS = {
+      catenary:   [470, -360, 740,  0, -70, 0],
+      hypar:      [-620, -430, 880, 0, -90, 0],
+      film:       [430, -120, 720,  0, -100, 0],
+      tensegrity: [560, -470, 950,  0, -220, 0]
+    };
+    const c = CAMS[k];
+    camera(c[0], c[1], c[2], c[3], c[4], c[5], 0, 1, 0);
+  }
+}
+
+/* ============================================================
+   Geometry helpers
+   ============================================================ */
+
+/* cylinder from p1 to p2 (arrays [x,y,z]) */
+function tubeV(p1, p2, r, seg) {
+  seg = seg || 6;
+  const dx = p2[0] - p1[0], dy = p2[1] - p1[1], dz = p2[2] - p1[2];
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  if (len < 1e-6) return;
+  const dhx = dx / len, dhy = dy / len, dhz = dz / len;
+  const ang = Math.acos(Math.max(-1, Math.min(1, dhy)));
+  /* rotation axis = Y × d = (dhz, 0, −dhx) */
+  let ax = dhz, az = -dhx;
+  const am = Math.sqrt(ax * ax + az * az);
+  if (am < 1e-9) { ax = 1; az = 0; } else { ax /= am; az /= am; }
+  push();
+  translate((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2);
+  rotate(ang, createVector(ax, 0, az));
+  cylinder(r, len, seg);
+  pop();
+}
+
+function lineV(a, b) { line(a[0], a[1], a[2], b[0], b[1], b[2]); }
+
+/* solve a for: a·(cosh(H/a) − 1) = S  (sag(a) is decreasing in a) */
+function solveA(H, S) {
+  if (S <= 0.001) return 1e6;
+  let lo = 0.01, hi = 1e5;
+  for (let i = 0; i < 90; i++) {
+    const m = (lo + hi) * 0.5;
+    const s = m * (Math.cosh(H / m) - 1);
+    if (s < S) hi = m; else lo = m;
+  }
+  return (lo + hi) * 0.5;
+}
+
+/* ============================================================
+   Chapter I — the catenary
+   ============================================================ */
+function drawCatenary(st) {
+  const H = st.span, S = st.sag, top = S + 14;
+  const a = solveA(H, S);
+  const flip = st.flip;
+  const rows = st.rows;
+  const N = st.blocks * 2;   // chain segments = 2 × voussoir count
+
+  for (let r = 0; r < rows; r++) {
+    const rz = (rows === 1) ? 0 : map(r, 0, rows - 1, -1, 1) * (rows - 1) * 13;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const x = -H + 2 * H * i / N;
+      const y = a * (Math.cosh(x / a) - 1);
+      /* p5 WEBGL: +y points DOWN on screen. "up" heights are computed first,
+         then negated. y ∈ [0,S]: chain hangs with ends at the mast tops
+         (y+14), the inverted arch stands on the ground with crown S−y */
+      const up = (1 - flip) * (y + 14) + flip * (S - y);
+      const yd = -up;
+      pts.push([x, yd, rz]);
+    }
+
+    /* chain (tension) */
+    if (flip < 0.985) {
+      noStroke();
+      fill(C.brass[0], C.brass[1], C.brass[2], 255 * (1 - flip));
+      for (let i = 0; i < N; i++) tubeV(pts[i], pts[i + 1], 2.3);
+    }
+    /* voussoir blocks (compression) */
+    if (flip > 0.015) {
+      noStroke();
+      fill(C.stone[0], C.stone[1], C.stone[2], 255 * flip);
+      for (let i = 0; i < N; i += 2) {
+        const p = pts[i], q = pts[i + 2];
+        const ang = Math.atan2(q[1] - p[1], q[0] - p[0]);
+        const len = Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.92;
+        push();
+        translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, rz);
+        rotateZ(ang);
+        box(len, 17, 21);
+        pop();
+      }
+    }
+    /* hanging weights: string + cone, apex down */
+    if (flip < 0.5) {
+      noStroke();
+      for (let k = 1; k <= 7; k++) {
+        const p = pts[Math.floor(N * k / 8)];
+        stroke(C.rust[0], C.rust[1], C.rust[2], 220 * (1 - flip));
+        strokeWeight(1.2);
+        lineV([p[0], p[1], rz], [p[0], p[1] + 13, rz]);
+        noStroke();
+        fill(C.rust[0], C.rust[1], C.rust[2], 255 * (1 - flip));
+        push();
+        translate(p[0], p[1] + 22, rz);
+        cone(5.5, 14, 6);
+        pop();
+      }
+    }
+  }
+
+  /* masts + crossbeams the chain hangs from (like Gaudí's wooden frame) */
+  if (flip < 0.97) {
+    noStroke();
+    fill(C.stone[0], C.stone[1], C.stone[2], 255 * (1 - flip));
+    const rowsZ = (rows === 1) ? 0 : (rows - 1) * 13;
+    tubeV([-H, 0, 0], [-H, -top, 0], 3.2);
+    tubeV([ H, 0, 0], [ H, -top, 0], 3.2);
+    tubeV([-H, -top, -rowsZ - 10], [-H, -top, rowsZ + 10], 4);
+    tubeV([ H, -top, -rowsZ - 10], [ H, -top, rowsZ + 10], 4);
+  }
+}
+
+/* ============================================================
+   Chapter II — the hypar shell
+   ============================================================ */
+function drawHypar(st) {
+  const S = 200, c = st.c;
+  const f = (x, z) => c * (x / S) * (z / S) + c;   // low corners at 0, high at 2c
+
+  /* membrane */
+  if (st.membrane) {
+    noStroke();
+    fill(C.stone[0], C.stone[1], C.stone[2], 28);
+    beginShape(QUADS);
+    const m = 18;
+    for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) {
+      const x0 = -S + 2 * S * i / m, x1 = -S + 2 * S * (i + 1) / m;
+      const z0 = -S + 2 * S * j / m, z1 = -S + 2 * S * (j + 1) / m;
+      vertex(x0, -f(x0, z0), z0); vertex(x1, -f(x1, z0), z0);
+      vertex(x1, -f(x1, z1), z1); vertex(x0, -f(x0, z1), z1);
+    }
+    endShape();
+  }
+
+  /* ruling family A (fixed x) — brass */
+  stroke(C.brass[0], C.brass[1], C.brass[2], 200);
+  strokeWeight(1.2);
+  beginShape(LINES);
+  const nr = st.rulings;
+  for (let i = 0; i <= nr; i++) {
+    const x = -S + 2 * S * i / nr;
+    vertex(x, -f(x, -S), -S); vertex(x, -f(x, S), S);
+  }
+  endShape();
+
+  /* ruling family B (fixed z) — steel */
+  stroke(C.steel[0], C.steel[1], C.steel[2], 200);
+  beginShape(LINES);
+  for (let j = 0; j <= nr; j++) {
+    const z = -S + 2 * S * j / nr;
+    vertex(-S, -f(-S, z), z); vertex(S, -f(S, z), z);
+  }
+  endShape();
+
+  /* the four straight edges */
+  stroke(C.stone[0], C.stone[1], C.stone[2], 235);
+  strokeWeight(2.6);
+  lineV([-S, -f(-S, -S), -S], [ S, -f(S, -S), -S]);
+  lineV([-S, -f(-S,  S),  S], [ S, -f(S,  S),  S]);
+  lineV([-S, -f(-S, -S), -S], [-S, -f(-S, S),  S]);
+  lineV([ S, -f(S,  -S), -S], [ S, -f(S,  S),  S]);
+
+  /* corner columns where the shell lands high */
+  if (c > 12) {
+    noStroke();
+    fill(C.stone[0], C.stone[1], C.stone[2], 255);
+    tubeV([ S, 0,  S], [ S, -2 * c,  S], 4);
+    tubeV([-S, 0, -S], [-S, -2 * c, -S], 4);
+  }
+}
+
+/* ============================================================
+   Chapter III — the soap film (live Laplacian relaxation)
+   ============================================================ */
+class Film {
+  constructor(n, wrap, initFn, pinFn, radial) {
+    this.n = n; this.wrap = wrap;
+    this.initFn = initFn; this.pinFn = pinFn;
+    this.radial = !!radial;       // catenoid: relax as a surface of revolution
+    this.pinRows = null;          // extra pinned rows (used after a snap)
+    this.pts = new Array(n * n);
+    this.tmp = new Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      this.pts[j * n + i] = this.initFn(i, j, n).slice();
+    }
+    this.pin();
+  }
+  pin() {
+    const n = this.n;
+    if (this.pinRows) {   // snapped: mid rows pinned to each ring's centre
+      const mid = this.pinRows.mid;
+      for (let i = 0; i < n; i++) {
+        this.pts[mid * n + i]       = [0, filmY(0, n), 0];
+        this.pts[(mid + 1) * n + i] = [0, filmY(n - 1, n), 0];
+      }
+    }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      if (this.pinRows && (j === this.pinRows.mid || j === this.pinRows.mid + 1)) continue;
+      const b = this.wrap ? (j === 0 || j === n - 1)
+                           : (j === 0 || j === n - 1 || i === 0 || i === n - 1);
+      if (b) this.pts[j * n + i] = this.pinFn(i, j, n).slice();
+    }
+  }
+  relax(iters, shake) {
+    if (this.radial && !this.pinRows) { this.radialRelax(iters, shake); return; }
+    const n = this.n, pts = this.pts, tmp = this.tmp, wrap = this.wrap;
+    const i0 = wrap ? 0 : 1, i1 = wrap ? n - 1 : n - 2;
+    for (let k = 0; k < iters; k++) {
+      const sh = (k === 0) ? shake : 0;
+      for (let j = 1; j < n - 1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const im = wrap ? (i - 1 + n) % n : i - 1;
+          const ip = wrap ? (i + 1) % n : i + 1;
+          const A = pts[j * n + im], B = pts[j * n + ip];
+          const D = pts[(j - 1) * n + i], E = pts[(j + 1) * n + i];
+          tmp[j * n + i] = [
+            (A[0] + B[0] + D[0] + E[0]) / 4,
+            (A[1] + B[1] + D[1] + E[1]) / 4 + (sh ? (Math.random() - 0.5) * sh : 0),
+            (A[2] + B[2] + D[2] + E[2]) / 4
+          ];
+        }
+      }
+      for (let j = 1; j < n - 1; j++) for (let i = i0; i <= i1; i++) {
+        pts[j * n + i] = tmp[j * n + i];
+      }
+      this.pin();
+    }
+  }
+  /* surfaces of revolution: relax the minimal-surface ODE itself
+     (r·r″ = 1 + r′², the catenoid equation) — converges to the true
+     catenoid when one exists; past the critical separation the equation
+     has no solution and the waist genuinely runs away to zero (Plateau) */
+  radialRelax(iters, shake) {
+    const n = this.n, R = 150;
+    const H = ST.film.sep * R;
+    const h = (2 * H) / (n - 1);
+    let r = new Array(n);
+    for (let j = 0; j < n; j++) {
+      const p = this.pts[j * n];
+      r[j] = Math.hypot(p[0], p[2]);
+    }
+    for (let k = 0; k < iters; k++) {
+      const nr = new Array(n);
+      for (let j = 0; j < n; j++) nr[j] = r[j];
+      for (let j = 1; j < n - 1; j++) {
+        const d2 = (r[j + 1] - 2 * r[j] + r[j - 1]) / (h * h);
+        const d1 = (r[j + 1] - r[j - 1]) / (2 * h);
+        const F = r[j] * d2 - 1 - d1 * d1;
+        let v = r[j] + 0.03 * F;
+        if (shake) v += (Math.random() - 0.5) * shake;
+        nr[j] = Math.max(0, v);
+      }
+      r = nr;
+    }
+    for (let j = 0; j < n; j++) {
+      const y = filmY(j, n);   // +y is screen-down
+      for (let i = 0; i < n; i++) {
+        const th = 2 * Math.PI * i / n;
+        this.pts[j * n + i] = [r[j] * Math.cos(th), y, r[j] * Math.sin(th)];
+      }
+    }
+    this.pin();
+  }
+}
+
+function wireY(x, z) {
+  const t = ST.film.twist, S = 175;
+  return t * (x / S) * (z / S) + t;
+}
+
+/* catenoid ring heights: bottom ring hovers 20 units above the ground */
+function filmY(j, n) {
+  return -2 * ST.film.sep * 150 * j / (n - 1) - 20;
+}
+
+function buildFilm() {
+  const p = ST.film.preset;
+  if (p === 'catenoid') {
+    film = new Film(36, true,
+      (i, j, n) => {
+        const th = 2 * Math.PI * i / n, R = 150;
+        const rr = R * (1 + (Math.random() - 0.5) * 0.05);
+        return [rr * Math.cos(th), filmY(j, n), rr * Math.sin(th)];
+      },
+      (i, j, n) => {
+        const th = 2 * Math.PI * i / n, R = 150;
+        return [R * Math.cos(th), filmY(j, n), R * Math.sin(th)];
+      }, true);
+  } else {
+    film = new Film(40, false,
+      (i, j, n) => {
+        const S = 175;
+        const x = map(i, 0, n - 1, -S, S), z = map(j, 0, n - 1, -S, S);
+        return [x, -wireY(x, z) + (Math.random() - 0.5) * 6, z];
+      },
+      (i, j, n) => {
+        const S = 175;
+        const x = map(i, 0, n - 1, -S, S), z = map(j, 0, n - 1, -S, S);
+        return [x, -wireY(x, z), z];
+      });
+  }
+}
+
+function drawFilm(st) {
+  const FR = 150;   // ring radius (matches buildFilm)
+
+  /* if the waist has pinched to a thread, the film snaps: two separate
+     membranes, each relaxing into the flat disc spanning its own ring
+     (the Goldschmidt solution) */
+  if (st.preset === 'catenoid' && !film.pinRows) {
+    const mid = Math.floor(film.n / 2);
+    let waist = Infinity;
+    for (let i = 0; i < film.n; i++) {
+      const p = film.pts[mid * film.n + i];
+      waist = Math.min(waist, Math.hypot(p[0], p[2]));
+    }
+    if (waist < 6) {
+      film.pinRows = { mid: mid };
+      film.pin();
+    }
+  }
+
+  /* past the stability limit, gentle agitation — like thermal noise in a
+     real film — helps the runaway pinch mode take over */
+  if (st.preset === 'catenoid' && st.sep > 0.72 && !film.pinRows) {
+    filmShake = Math.max(filmShake, 0.5);
+  }
+  film.relax(st.relax, filmShake);
+  filmShake *= 0.78;
+
+  const n = film.n, pts = film.pts, wrap = film.wrap;
+  const imax = wrap ? n : n - 1;
+
+  /* translucent membrane */
+  noStroke();
+  fill(C.stone[0], C.stone[1], C.stone[2], 46);
+  beginShape(QUADS);
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < imax; i++) {
+    const i2 = wrap ? (i + 1) % n : i + 1;
+    const A = pts[j * n + i],     B = pts[j * n + i2];
+    const D = pts[(j + 1) * n + i2], E = pts[(j + 1) * n + i];
+    vertex(A[0], A[1], A[2]); vertex(B[0], B[1], B[2]);
+    vertex(D[0], D[1], D[2]); vertex(E[0], E[1], E[2]);
+  }
+  endShape();
+
+  /* mesh wireframe */
+  stroke(C.brass[0], C.brass[1], C.brass[2], 55);
+  strokeWeight(0.8);
+  beginShape(LINES);
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < imax; i++) {
+    const i2 = wrap ? (i + 1) % n : i + 1;
+    const A = pts[j * n + i], B = pts[j * n + i2], E = pts[(j + 1) * n + i];
+    vertex(A[0], A[1], A[2]); vertex(B[0], B[1], B[2]);
+    /* skip the vertical edges across the snapped pinch (thread) */
+    if (!(film.pinRows && j === film.pinRows.mid)) {
+      vertex(A[0], A[1], A[2]); vertex(E[0], E[1], E[2]);
+    }
+  }
+  endShape();
+
+  /* pinned wire — the fixed boundary */
+  stroke(C.rust[0], C.rust[1], C.rust[2], 255);
+  strokeWeight(3.2);
+  beginShape(LINES);
+  if (wrap) {
+    for (const j of [0, n - 1]) for (let i = 0; i < n; i++) {
+      const i2 = (i + 1) % n;
+      const A = pts[j * n + i], B = pts[j * n + i2];
+      vertex(A[0], A[1], A[2]); vertex(B[0], B[1], B[2]);
+    }
+  } else {
+    for (let i = 0; i < n - 1; i++) {
+      const A = pts[i], B = pts[i + 1];
+      const D = pts[(n - 1) * n + i], E = pts[(n - 1) * n + i + 1];
+      vertex(A[0], A[1], A[2]); vertex(B[0], B[1], B[2]);
+      vertex(D[0], D[1], D[2]); vertex(E[0], E[1], E[2]);
+    }
+    for (let j = 0; j < n - 1; j++) {
+      const A = pts[j * n], B = pts[(j + 1) * n];
+      const D = pts[j * n + n - 1], E = pts[(j + 1) * n + n - 1];
+      vertex(A[0], A[1], A[2]); vertex(B[0], B[1], B[2]);
+      vertex(D[0], D[1], D[2]); vertex(E[0], E[1], E[2]);
+    }
+  }
+  endShape();
+}
+
+/* ============================================================
+   Chapter IV — the tensegrity tower
+   ============================================================ */
+function drawTensegrity(st) {
+  const r0 = 115, hh = 92;
+  const tw0 = st.twist * Math.PI / 180;
+  let r = r0, y = 0, ph = 0;
+
+  for (let L = 0; L < st.layers; L++) {
+    const sgn = (L % 2 === 0) ? 1 : -1;
+    const tw = sgn * tw0 * (1 + 0.03 * Math.sin(millis() * 0.0006 + L));
+    const rTop = r * st.taper;
+    const B = [], T = [];
+    for (let k = 0; k < 3; k++) {
+      const a1 = ph + 2 * Math.PI * k / 3;
+      const a2 = ph + tw + 2 * Math.PI * k / 3;
+      B.push([r * Math.cos(a1), -y, r * Math.sin(a1)]);
+      T.push([rTop * Math.cos(a2), -(y + hh), rTop * Math.sin(a2)]);
+    }
+    /* bars — floating compression */
+    noStroke();
+    fill(C.steel[0], C.steel[1], C.steel[2], 255);
+    for (let k = 0; k < 3; k++) tubeV(B[k], T[k], 3.4, 7);
+
+    /* cables — tension */
+    strokeWeight(1.4);
+    stroke(C.brass[0], C.brass[1], C.brass[2], 230);
+    for (let k = 0; k < 3; k++) {
+      lineV(B[k], B[(k + 1) % 3]);
+      lineV(T[k], T[(k + 1) % 3]);
+    }
+    stroke(C.brass[0], C.brass[1], C.brass[2], 130);
+    for (let k = 0; k < 3; k++) {
+      lineV(T[k], B[(k + 1) % 3]);
+      lineV(T[k], B[(k + 2) % 3]);
+    }
+    /* nodes */
+    noStroke();
+    fill(C.stone[0], C.stone[1], C.stone[2], 255);
+    for (let k = 0; k < 3; k++) {
+      push(); translate(B[k][0], B[k][1], B[k][2]); sphere(5.5, 8, 6); pop();
+      push(); translate(T[k][0], T[k][1], T[k][2]); sphere(5.5, 8, 6); pop();
+    }
+    y += hh; r = rTop; ph += tw;
+  }
+}
+
+/* ============================================================
+   Stage furniture
+   ============================================================ */
+function drawGround() {
+  push();
+  translate(0, 1.2, 0);   // just below the geometry (+y is screen-down)
+  rotateX(HALF_PI);
+  noStroke();
+  fill(13, 19, 30, 255);
+  circle(0, 0, 740);
+  noFill();
+  stroke(C.grid[0], C.grid[1], C.grid[2], 130);
+  strokeWeight(1);
+  for (const rr of [90, 180, 270, 360]) circle(0, 0, rr * 2);
+  stroke(C.grid[0], C.grid[1], C.grid[2], 70);
+  beginShape(LINES);
+  for (let a = 0; a < 24; a++) {
+    const t = a * Math.PI / 12;
+    vertex(Math.cos(t) * 368, Math.sin(t) * 368, 0);
+    vertex(Math.cos(t) * 384, Math.sin(t) * 384, 0);
+  }
+  endShape();
+  pop();
+}
+
+function initDust() {
+  dust = [];
+  for (let i = 0; i < 130; i++) {
+    dust.push([Math.random() * 800 - 400, 40 - Math.random() * 460,
+               Math.random() * 800 - 400, 0.06 + Math.random() * 0.16]);
+  }
+}
+function drawDust() {
+  noStroke();
+  strokeWeight(1.6);
+  stroke(C.dim[0], C.dim[1], C.dim[2], 36);
+  beginShape(POINTS);
+  for (const d of dust) {
+    d[1] -= d[3];
+    if (d[1] < -420) d[1] = 40;
+    vertex(d[0], d[1], d[2]);
+  }
+  endShape();
+}
+
+/* ============================================================
+   p5 lifecycle
+   ============================================================ */
+function setup() {
+  buildUI();
+  const stage = document.getElementById('stage');
+  createCanvas(stage.clientWidth, stage.clientHeight, WEBGL);
+  pixelDensity(1);
+  camera(470, -360, 740, 0, -70, 0, 0, 1, 0);
+  buildFilm();
+  initDust();
+  camReady = true;
+}
+
+function draw() {
+  background(C.bg[0], C.bg[1], C.bg[2]);
+  ambientLight(92, 97, 112);
+  directionalLight(255, 244, 224, -0.55, 1, -0.35);
+  directionalLight(90, 110, 150, 0.8, 0.25, 0.7);
+  directionalLight(60, 66, 84, 0.3, -0.5, -0.8);
+  orbitControl();
+
+  const c = ST.catenary;
+  c.flip += (c.flipT - c.flip) * 0.06;
+  if (autoRot) rot += 0.0015;
+
+  drawDust();
+  drawGround();
+  push();
+  rotateY(rot);
+  if (mode === 'catenary')      drawCatenary(ST.catenary);
+  else if (mode === 'hypar')    drawHypar(ST.hypar);
+  else if (mode === 'film')     drawFilm(ST.film);
+  else                          drawTensegrity(ST.tensegrity);
+  pop();
+}
+
+function keyPressed() {
+  const map = { '1': 'catenary', '2': 'hypar', '3': 'film', '4': 'tensegrity' };
+  if (map[key]) setChapter(map[key]);
+  if (key === ' ') {
+    autoRot = !autoRot;
+    document.getElementById('autoRot').checked = autoRot;
+    return false;
+  }
+  if (key === 's' || key === 'S') saveCanvas('forma', 'png');
+}
+
+function windowResized() {
+  const stage = document.getElementById('stage');
+  resizeCanvas(stage.clientWidth, stage.clientHeight);
+}
+</script>
+</body>
+</html>

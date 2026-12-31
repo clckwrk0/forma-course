@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORMA — Architecture Course</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#0e121c; --line:#232b3d; --ink:#e8e3d5; --dim:#8a93a8;
+    --brass:#e0a458; --steel:#7fd4d4; --stone:#d8c9a8; --rust:#c14b3a; --ok:#5fbf77;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:15px/1.65 Georgia,'Times New Roman',serif}
+  #app{display:flex;height:100vh}
+  /* ---- sidebar ---- */
+  #nav{width:330px;min-width:330px;background:var(--panel);border-right:1px solid var(--line);
+    overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3346 transparent}
+  #nav::-webkit-scrollbar{width:8px}
+  #nav::-webkit-scrollbar-thumb{background:#232b3d;border-radius:4px}
+  #brand{padding:20px 20px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;
+    background:var(--panel);z-index:2}
+  #brand h1{font:700 26px/1 Georgia,serif;letter-spacing:.14em;margin:0;color:var(--stone)}
+  #brand .sub{margin:6px 0 0;color:var(--dim);font-size:12px;letter-spacing:.05em}
+  #brand .sub span{color:var(--brass)}
+  #progressWrap{padding:10px 20px 14px;border-bottom:1px solid var(--line)}
+  #progressBar{height:5px;background:#1a2130;border-radius:3px;overflow:hidden;margin-top:7px}
+  #progressFill{height:100%;width:0%;background:linear-gradient(90deg,var(--brass),var(--stone));
+    transition:width .4s}
+  #progressLabel{font-size:11.5px;color:var(--dim)}
+  .phase{padding:14px 20px 4px;color:var(--brass);font:600 11.5px system-ui,sans-serif;
+    letter-spacing:.14em;text-transform:uppercase}
+  .lessonBtn{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;
+    background:none;border:none;border-bottom:1px solid #161c2b;padding:9px 20px;cursor:pointer;
+    color:var(--dim);font:15px Georgia,serif}
+  .lessonBtn:hover{color:var(--ink);background:rgba(224,164,88,.04)}
+  .lessonBtn.on{color:var(--ink);background:linear-gradient(90deg,rgba(224,164,88,.09),transparent);
+    border-left:3px solid var(--brass);padding-left:17px}
+  .lessonBtn .tick{width:14px;min-width:14px;color:var(--ok);font-size:13px}
+  .lessonBtn .num{color:var(--brass);opacity:.6;font-size:12px;min-width:16px}
+  /* ---- content ---- */
+  #content{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3346 transparent}
+  #content::-webkit-scrollbar{width:8px}
+  #content::-webkit-scrollbar-thumb{background:#232b3d;border-radius:4px}
+  article{display:none;max-width:720px;margin:0 auto;padding:46px 44px 90px}
+  article.on{display:block}
+  .kicker{font:600 11px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--brass);margin:0 0 6px}
+  h2{font:700 34px/1.2 Georgia,serif;color:var(--stone);margin:0 0 18px}
+  h3{font:600 19px Georgia,serif;color:var(--ink);margin:34px 0 10px}
+  p{margin:0 0 16px}
+  em{color:var(--steel)}
+  .lede{font-size:17.5px;color:#cfc8b6;font-style:italic;border-left:3px solid var(--brass);
+    padding-left:16px;margin:0 0 26px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:16px 20px;margin:20px 0}
+  .card h4{margin:0 0 8px;font:600 12px system-ui,sans-serif;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--brass)}
+  .card p{margin:0 0 10px;font-size:14px}
+  .card p:last-child{margin:0}
+  table{border-collapse:collapse;width:100%;margin:18px 0;font-size:13.5px}
+  th{font:600 11px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--dim);text-align:left;border-bottom:1px solid var(--line);padding:7px 10px 7px 0}
+  td{border-bottom:1px solid #161c2b;padding:8px 10px 8px 0;vertical-align:top}
+  td:first-child{color:var(--stone);white-space:nowrap}
+  .quiz{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:16px 20px;margin:24px 0}
+  .quiz h4{margin:0 0 10px;font:600 12px system-ui,sans-serif;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--steel)}
+  .quiz .q{margin:0 0 12px}
+  .quiz details{margin:10px 0}
+  .quiz summary{cursor:pointer;color:var(--brass);font-size:13.5px}
+  .quiz details p{margin:8px 0 0;color:var(--dim);font-size:14px}
+  .tutorBox{background:linear-gradient(180deg,rgba(224,164,88,.07),rgba(224,164,88,.02));
+    border:1px solid rgba(224,164,88,.35);border-radius:8px;padding:18px 20px;margin:26px 0}
+  .tutorBox h4{margin:0 0 8px;font:600 12px system-ui,sans-serif;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--brass)}
+  .tutorBox p{font-size:13.5px;color:var(--dim);margin:0 0 12px}
+  .tutorBtns{display:flex;flex-wrap:wrap;gap:8px}
+  .tutorBtn{background:none;border:1px solid var(--brass);color:var(--brass);
+    font:13px Georgia,serif;padding:7px 13px;border-radius:5px;cursor:pointer}
+  .tutorBtn:hover{background:rgba(224,164,88,.12);color:var(--stone)}
+  .labLink{display:inline-block;background:none;border:1px solid var(--steel);color:var(--steel);
+    font:13px Georgia,serif;padding:7px 13px;border-radius:5px;cursor:pointer;text-decoration:none}
+  .labLink:hover{background:rgba(127,212,212,.1)}
+  .footerNav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+  .footerNav button{background:var(--panel);border:1px solid var(--line);color:var(--ink);
+    font:14px Georgia,serif;padding:10px 16px;border-radius:6px;cursor:pointer}
+  .footerNav button:hover{border-color:var(--brass);color:var(--brass)}
+  .doneBtn{width:100%;margin-top:8px;background:none;border:1px solid var(--ok);color:var(--ok);
+    font:600 13px system-ui,sans-serif;padding:9px;border-radius:6px;cursor:pointer}
+  .doneBtn:hover{background:rgba(95,191,119,.1)}
+  .doneBtn.done{background:rgba(95,191,119,.15)}
+  /* ---- app shell: home ---- */
+  #home{max-width:760px;margin:0 auto;padding:46px 44px 90px}
+  #home .hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:26px}
+  #home h1{font:700 44px/1 Georgia,serif;color:var(--stone);letter-spacing:.04em;margin:4px 0 14px}
+  #home .lede{margin:0 0 20px}
+  .heroCtas{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 22px}
+  .primaryBtn{background:var(--brass);border:none;color:#16100a;font:600 14px system-ui,sans-serif;
+    padding:11px 20px;border-radius:6px;cursor:pointer}
+  .primaryBtn:hover{background:var(--stone)}
+  .ghostBtn{background:none;border:1px solid var(--line);color:var(--ink);font:14px Georgia,serif;
+    padding:11px 18px;border-radius:6px;cursor:pointer;text-decoration:none;display:inline-block}
+  .ghostBtn:hover{border-color:var(--brass);color:var(--brass)}
+  .stats{display:flex;gap:30px;flex-wrap:wrap}
+  .stats div{display:flex;flex-direction:column}
+  .stats b{font:700 22px/1.2 Georgia,serif;color:var(--brass)}
+  .stats span{font-size:11.5px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+  .hcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:18px 22px;margin:0 0 18px}
+  .hcard h4{margin:0 0 12px;font:600 12px system-ui,sans-serif;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--brass)}
+  .phRow{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid #161c2b}
+  .phRow:last-child{border-bottom:none}
+  .phRow button{background:none;border:none;color:var(--ink);font:15px Georgia,serif;
+    text-align:left;cursor:pointer;flex:1;padding:2px 0}
+  .phRow button:hover{color:var(--brass)}
+  .phRow .meta{font-size:12px;color:var(--dim);white-space:nowrap}
+  .phRow .mini{flex:0 0 110px;height:5px;background:#1a2130;border-radius:3px;overflow:hidden}
+  .phRow .mini i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--stone))}
+  .learnList{margin:0;padding-left:18px;color:var(--dim);font-size:14.5px}
+  .learnList li{margin:0 0 8px}
+  .learnList b{color:var(--ink)}
+  .labBanner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:linear-gradient(180deg,rgba(127,212,212,.08),rgba(127,212,212,.02));
+    border:1px solid rgba(127,212,212,.35);border-radius:8px;padding:16px 20px;margin:0 0 18px}
+  .labBanner p{margin:0;font-size:14px;color:var(--dim)}
+  .labBanner b{color:var(--steel)}
+  @media (max-width:820px){
+    html,body{height:auto;min-height:100%}
+    #app{flex-direction:column;height:auto;min-height:100vh}
+    #nav{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--line);
+      max-height:46vh}
+    #content{overflow:visible}
+    article,#home{padding:26px 20px 80px}
+    h2{font-size:26px}
+    #home h1{font-size:34px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="nav">
+    <header id="brand">
+      <h1>FORMA</h1>
+      <p class="sub">the architecture course<br><span>structure · history · design</span></p>
+    </header>
+    <div id="progressWrap">
+      <div id="progressLabel">0 / 17 lessons complete</div>
+      <div id="progressBar"><div id="progressFill"></div></div>
+    </div>
+    <div id="lessonNav"></div>
+  </nav>
+  <main id="content"></main>
+</div>
+
+<script>
+/* ============================================================
+   FORMA COURSE — curriculum data
+   ============================================================ */
+const PHASES = [
+  { name: "Phase I · Structure & Space", lessons: [0,1,2,3,4] },
+  { name: "Phase II · History as a Spine", lessons: [5,6,7,8,9,10,11] },
+  { name: "Phase III · Thinking Like an Architect", lessons: [12,13,14,15,16] }
+];
+
+const LESSONS = [
+/* ---------- PHASE 1 ---------- */
+{
+  num: 1, title: "Three Ways to Span", phase: 0,
+  lede: "Almost every roof, bridge and floor in history defeats gravity in one of three ways. Learn these and you can decompose any building you see.",
+  body: `
+<p>Every spanning structure — every doorway lintel, bridge, floor and dome — resists gravity through one (or a blend) of three mechanisms:</p>
+<table>
+<tr><th>Mechanism</th><th>What the material feels</th><th>Natural materials</th><th>Signature form</th></tr>
+<tr><td><b>Compression</b></td><td>squeezed</td><td>stone, brick, mass concrete</td><td>arch, vault, dome</td></tr>
+<tr><td><b>Tension</b></td><td>pulled</td><td>rope, cable, chain, fabric</td><td>hanging chain, tent, cable-net</td></tr>
+<tr><td><b>Bending</b></td><td>top squeezed, bottom stretched</td><td>timber, steel, reinforced concrete</td><td>straight beams, flat floors</td></tr>
+</table>
+<h3>Compression: the arch</h3>
+<p>Stone is magnificent under squeeze and hopeless under pull. So ancient builders curved the load path: an arch converts vertical weight into diagonal compression flowing down to the supports. The ideal shape — the one with <em>zero bending</em> — is the inverted hanging chain, as Hooke proved in 1675 and as you can watch in the lab.</p>
+<h3>Tension: the chain</h3>
+<p>A hanging cable carries load in pure tension, and for a given load there is exactly one shape it can take — the catenary. This makes tension structures both wonderfully efficient and strangely rigid in their possibilities: you cannot style a hanging chain, you can only load it.</p>
+<h3>Bending: the modern revolution</h3>
+<p>A straight beam lying across two supports carries load by <em>bending</em>: its top fibers squeeze while its bottom fibers stretch. No arch, no funicular geometry — a straight line doing both jobs at once. Wood and steel excel at it, and reinforced concrete literally embeds steel (tension) inside concrete (compression). The flat floor, the open plan, the office column grid: all consequences of bending-capable materials. Bending is structurally "expensive" — it wastes material fighting internal lever arms — but it is geometrically <em>convenient</em>, and convenience built the modern world.</p>
+<h3>The decoder ring</h3>
+<p>From now on, when you look at any structure, ask one question first: <em>where does the compression go?</em> Follow the squeezes downhill to the ground, and the form makes sense. This is the single most useful habit in architectural looking.</p>`,
+  lab: "Open the FORMA lab, chapter I. Set vault rows to 7, hit INVERT, and you are looking at the raw grammar of every Romanesque church nave.",
+  quiz: [
+    { q: "Why couldn't the ancient Greeks build wide flat stone floors?", a: "Stone has almost no tensile strength, and a flat span works by bending — its bottom face must stretch. Stone cracks there. So Greeks spaced columns closely; only arches (pure compression) let Rome span wide." },
+    { q: "A suspension bridge deck hangs from cables. Which mechanism carries most of the load?", a: "Tension — the main cables are pure tension funiculars. But the towers take compression, and the stiffening deck exists precisely to resist bending from wind and asymmetric traffic." }
+  ],
+  exercises: [
+    "Homework · 10 minutes this week: find three spans near you — a doorway, a bridge, a roof — and classify each: compression, tension, or bending?",
+    "Ask the tutor about what you found — including anything that stumped you."
+  ]
+},
+{
+  num: 2, title: "The Arch Grows Up: Vaults & Domes", phase: 0,
+  lede: "An arch is a 2-D trick. Extrude it and you get a vault; spin it and you get a dome. Rome did both, and one of them still stands after 1,900 years.",
+  body: `
+<p>Once you trust the arch, three moves generate most of pre-modern architecture:</p>
+<h3>Extrude → the barrel vault</h3>
+<p>Slide an arch along a line: a continuous arched roof, ideal for halls and sewers, but it pushes outward along its entire length — hence thick walls and few windows.</p>
+<h3>Intersect → the groin vault</h3>
+<p>Where two barrel vaults cross, the curved seams (groins) concentrate the outward thrust into the corners. Walls can thin, windows can grow. The Romans invented it; the Gothic masters weaponized it.</p>
+<h3>Rotate → the dome</h3>
+<p>Spin an arch around its vertical axis. Each horizontal ring of a dome is in compression above a certain height — <em>but</em> near the base the geometry wants to burst outward (hoop tension). The Pantheon (c. 126 AD) survives because it is 6 m of heavy concrete at the base thinning to 1.2 m at the crown, with the mix itself lightening to pumice near the top — a form-found gradient 1,700 years before the term existed. Brunelleschi's Florence dome (1436) solved the same hoop problem with a hidden skeleton of stone and brick ribs. Only steel and reinforced concrete (Pantheon: none; Iron domes of the 19th c.) finally domesticated hoop tension.</p>
+<p><em>The key idea:</em> thrust never disappears — it just gets redirected. Every structural style in history is a strategy for dealing with arch thrust: mass (Rome), buttress exoskeletons (Gothic), hoop tension rings (modern).</p>`,
+  lab: "In the lab, chapter I: crank the load/sag slider and watch the arch's springing angle change — flatter arches push harder outward. That is why Roman arches are semicircular and modern ones can be flat.",
+  quiz: [
+    { q: "Why does a dome crack around its base?", a: "The base ring wants to expand outward: hoop tension. Masonry can't take tension, so it cracks — usually harmless hairline seams that let the dome settle into pure compression lobes. Domes that ignore hoop tension collapse." },
+    { q: "Why is the Pantheon's dome thicker at the bottom than the top?", a: "Weight at the base pre-compresses the masonry so hoop tension never opens cracks, while a light crown avoids useless load. Aggregate grades from travertine at the base to light pumice at the top." }
+  ],
+  exercises: ["Look up at any dome near you (or a photo of one): can you spot where it springs and imagine the thrust line going down to the ground?"]
+},
+{
+  num: 3, title: "The Gothic Engine", phase: 0,
+  lede: "Gothic is not a style of decoration. It is a structural machine dressed in stone lace — the first architecture that made force itself visible.",
+  body: `
+<p>Take the groin vault, sharpen it to a point (so it can be rectangular rather than square), and now all its load drains to four corners. Then the wall between the corners has almost nothing to do — so you pierce it with glass. The outward push the wall used to resist must go somewhere:</p>
+<ul>
+<li><b>Flying buttresses</b> — external half-arches that catch the vault's thrust at the wall head and carry it diagonally down to...</li>
+<li><b>Pinnacle-topped buttress piers</b> — whose spiky stone tops are not decoration: added weight converts the diagonal thrust into a safely vertical one.</li>
+</ul>
+<p>The result: Sainte-Chapelle's walls of glass, Amiens' 42-m nave, Beauvais' 48-m choir (which collapsed in 1284 — the engine had limits). Gothic builders were pushing thrust lines to the edge of stability with no math beyond geometry and experience; their "drawings" were full-scale templates and their labs were building failures.</p>
+<p><em>The key idea:</em> when structure gets efficient enough, it becomes expressive by itself. The pointed arch, the buttress, the rib — Gothic shows that ornament can be <em>honest</em>: every flourish traces a force path.</p>`,
+  quiz: [
+    { q: "Why are pinnacles on buttresses structural, not decorative?", a: "They add vertical dead load on the pier top, tilting the resultant force vector steeper — keeping the thrust line inside the masonry. Remove them and tall buttresses can rotate and fail." }
+  ],
+  exercises: ["Look at a photo of Notre-Dame from the side. Trace one flying buttress: where does it receive force, where does it deliver it?"]
+},
+{
+  num: 4, title: "The Material Palette", phase: 0,
+  lede: "Materials are not neutral. Each one has a personality — a way it wants to be loaded — and every architecture style is secretly a treaty with one material's desires.",
+  body: `
+<table>
+<tr><th>Material</th><th>Loves</th><th>Hates</th><th>What it gave us</th></tr>
+<tr><td><b>Stone</b></td><td>compression</td><td>tension, spanning flat</td><td>walls, columns, arches, mass and permanence</td></tr>
+<tr><td><b>Timber</b></td><td>bending, tension</td><td>fire, rot, insects</td><td>frames, roofs, the warm interior of vernacular building</td></tr>
+<tr><td><b>Steel</b></td><td>both, equally</td><td>fire (loses strength), buckling in slim bars</td><td>the skeleton frame, tall buildings, long spans</td></tr>
+<tr><td><b>Concrete</b></td><td>compression</td><td>tension (until reinforced)</td><td>fluid form: any shape you can form and pour</td></tr>
+<tr><td><b>Glass</b></td><td>compression</td><td>everything else</td><td>light, transparency, the wall that isn't there</td>
+</table>
+<p>The two great marriages: <b>reinforced concrete</b> (concrete takes the squeeze, embedded steel takes the stretch — a single material doing bending with brute honesty) and <b>the steel frame</b> (so strong that the exterior wall stops being structural and becomes a curtain — hence "curtain wall").</p>
+<p><em>The key idea:</em> whenever you see an architectural revolution, hunt for the material treaty underneath it. Rome = concrete. Gothic = stone pushed to its limit. Chicago 1890s = steel frame. Your own formal instincts will come from whichever material you befriend.</p>`,
+  quiz: [
+    { q: "Why does reinforced concrete need steel bars near the BOTTOM of a floor slab?", a: "A slab sags in bending: the bottom face stretches. Concrete cracks under tension, so steel bars sit where the pull is, letting concrete handle the compression on top." }
+  ],
+  exercises: ["Walk one room of your home and name every material you see, plus the force it is quietly resisting."]
+},
+{
+  num: 5, title: "Light, Gravity, Procession", phase: 0,
+  lede: "Structure answers 'will it stand?' — but architecture begins with the second question: 'what does standing still feel like?'",
+  body: `
+<p>Three levers move almost all architectural feeling:</p>
+<h3>Light</h3>
+<p>Light is the only material that costs nothing and shapes everything. A dark low entry opening into a tall bright hall — the compressed-release sequence — is the oldest trick in the repertoire (Egyptian temples, Baroque churches, your local cinema). From a bright room, a dark doorway reads as mystery; from a dark room, a window reads as destination. Architectural light is never just quantity; it is gradient and contrast.</p>
+<h3>Gravity made visible</h3>
+<p>A flat ceiling feels calm; a dome lifts the eye and the pulse; a cantilever triggers a small alarm that becomes delight when the structure holds. Weight, hovering weight, and their interplay are emotional instruments. Roman mass says <em>forever</em>. A Mies steel roof says <em>effortless</em>.</p>
+<h3>Procession</h3>
+<p>Buildings are experienced in time, as a sequence of framed events. A corridor that narrows before widening, a stair that turns before arriving, a threshold you must duck through: sequence is the architect's film-edit. The Pantheon works as a single room; Chartres works as a 100-meter journey — two equally valid architectures of time.</p>
+<p><em>The key idea:</em> you already possess the instrument that reads all this — your body. Training only means making the reading conscious. When a space gives you a feeling, stop and ask <em>which lever pulled it</em>.</p>`,
+  quiz: [
+    { q: "Why do so many places of worship make you pass through a small dark lobby before the main hall?", a: "Contrast compression-release: the low dark threshold makes the tall bright space feel vastly higher and brighter than it objectively is. Feeling in architecture is relational, not absolute." }
+  ],
+  exercises: ["Find one space this week that genuinely moved you. Identify the lever: light, weight, or sequence."]
+},
+/* ---------- PHASE 2 ---------- */
+{
+  num: 6, title: "Post & Lintel: Egypt and Greece", phase: 1,
+  lede: "Two stone civilizations, one structural system — and two opposite philosophies of what a building should say.",
+  body: `
+<p>Post-and-lintel is the simplest honest structure: vertical supports, horizontal beam. In stone, the beam (lintel) cannot span far without cracking, so the system's logic is repetition — forests of columns.</p>
+<h3>Egypt: permanence as theology</h3>
+<p>The temple is a machine for making you feel small: pylons → peristyle → hypostyle hall of giant lotus columns in near-darkness → sanctuary, all along one axis, shrinking and darkening toward the god. Post-and-lintel at titanic scale; surfaces carved with a single unchanging canon for 3,000 years. The message: nothing changes.</p>
+<h3>Greece: the body as measure</h3>
+<p>The Doric temple is also post-and-lintel, but compressed to human scale and refined into a proportional instrument. The Parthenon's "optical refinements" — columns lean inward ~7 cm, swell mid-height (entasis), the stylobate curves upward, corner columns are thicker — are corrections to illusions, proof that Greeks were designing <em>perception</em>, not just geometry. Three orders (Doric, Ionic, Corinthian) become a grammar that Western architecture will quote for 2,400 years.</p>
+<p><em>The key idea:</em> with identical structure, Egypt produced awe-by-mass and Greece produced harmony-by-proportion. Structure sets the limits; culture chooses the meaning.</p>`,
+  quiz: [
+    { q: "Why do Greek columns swell slightly in the middle (entasis)?", a: "A perfectly straight thin column reads to the eye as sagging inward. The slight swelling corrects the illusion — a visual refinement, not a structural one." }
+  ],
+  exercises: ["Compare one photo of the hypostyle hall of Karnak with one of the Parthenon. Same system — list three things that make them feel opposite."]
+},
+{
+  num: 7, title: "Rome: Space Becomes the Subject", phase: 1,
+  lede: "The Greeks sculpted the outside of buildings; the Romans invented the inside. Concrete + arch = space itself as architecture.",
+  body: `
+<p>Rome's two gifts were engineering and interiority. With opus caementicium (concrete with volcanic pozzolana), they stopped assembling stones and started <em>pouring space</em> — arbitrary shapes, seamless surfaces, spans the stone world couldn't dream of.</p>
+<ul>
+<li><b>The Pantheon:</b> the world's largest unreinforced concrete dome, a perfect sphere symbolic of the cosmos — architecture as enclosed universe.</li>
+<li><b>The basilica:</b> a large public hall of nave + side aisles — a plan so useful that when the empire Christianized, the church simply moved in. (Cathedral naves are basilicas with amnesia about the origin.)</li>
+<li><b>Infrastructure:</b> aqueducts, bridges, sewers, roads — the insight that a civilization is a network, and networks need architecture that says <em>we are forever</em>.</li>
+</ul>
+<p><em>The key idea:</em> the Greeks made buildings-as-objects; Rome made buildings-as-interiors. Almost every "great room" you will ever love descends from the Pantheon's oculus.</p>`,
+  quiz: [
+    { q: "Why did the basilica plan become the Christian church plan?", a: "It was the empire's standard large-span interior: spacious, columnar, adaptable to processions and crowds, and (unlike the temple) already designed for assemblies indoors." }
+  ],
+  exercises: ["Look straight up at the Pantheon's oculus (photo is fine): notice nothing else in the room. That is the design working."]
+},
+{
+  num: 8, title: "Renaissance & Beaux-Arts: Composition", phase: 1,
+  lede: "After Rome's collapse, architecture was rebuilt as a literary art — with rules, authors, and rhetoric.",
+  body: `
+<p>Brunelleschi rediscovers perspective; Alberti writes the first theory since Vitruvius; and architecture gains an identity it never had: the <em>designed object with an author</em>. The instruments:</p>
+<ul>
+<li><b>Proportion systems:</b> harmonic ratios, the orders used as a scalable alphabet from doorframe to façade.</li>
+<li><b>Symmetry and axis:</b> the building as a composed picture from one privileged viewpoint.</li>
+<li><b>Central plan:</b> the circle and square as divine figures (Bramante, Michelangelo's dome at St. Peter's).</li>
+</ul>
+<p>By the 17th–19th c. the French Beaux-Arts academy systematizes it all: parti (the big move), axes, hierarchies, rendered elevations. The École trained architects the way conservatories train pianists — and its graduates built the palaces, opera houses, and avenues of Paris and Washington.</p>
+<p><em>The key idea:</em> composition treats a façade as rhetoric — a persuasive arrangement with a base, a body, a crown, emphasis and pause. Once you see it, you cannot unsee the "paragraphs" of every classical building.</p>`,
+  quiz: [
+    { q: "What is a 'parti'?", a: "The single organizing idea of a plan — its diagram in one gesture (a cross, a hollow square, an axis split by a rotunda). If you can't sketch the parti in 10 seconds, the design doesn't have one." }
+  ],
+  exercises: ["Sketch the parti of a building you know well in one diagram, no details."]
+},
+{
+  num: 9, title: "Iron, Glass & the Birth of the Tall", phase: 1,
+  lede: "The 19th century splits architecture in two: the engineer's sheds become more radical than any architect's palace.",
+  body: `
+<p>Iron and glass arrive from engineering, not the academies. First greenhouses (Paxton's Crystal Palace, 1851 — 92,000 m² erected in months from prefabricated parts), then train sheds, market halls, exhibition galleries. Post-Renaissance "architecture" keeps composing stone façades in front of iron frames; the real action is in the anonymous sheds, where span records fell yearly.</p>
+<p>Chicago, 1880s: land prices force height; the elevator makes upper floors valuable; fire forces masonry out; steel frames arrive. Jenney, Burnham, Sullivan build the first true skyscrapers. Sullivan's dictum — <em>"form follows function"</em> — and his tripartite façade (base-shaft-capital, a steel Doric column) plant the seed of modernism.</p>
+<p>Eiffel (1889): the iron engineer's cathedral, form-found by calculation — the first monument of the structural artist era that Gaudí, Nervi, Candela and Otto inherit.</p>
+<p><em>The key idea:</em> when structure changes material, the old façade styles become <em>masks</em>. The 19th century's anxiety — mask the frame or reveal it? — is the exact question modernism will answer.</p>`,
+  quiz: [
+    { q: "Why did skeleton-frame buildings need a 'Chicago window'?", a: "The frame frees the wall from carrying load, so the wall becomes mostly glass: a large fixed central pane for light, flanked by narrow operable sashes that avoid stressing the thin pane. The façade quietly confesses the structure." }
+  ],
+  exercises: ["Find the oldest steel-frame building you can. Try to tell where the frame is behind the skin."]
+},
+{
+  num: 10, title: "Modernism: Space, Honesty, the Flat Roof", phase: 1,
+  lede: "The 20th century finally answers the 19th's question: reveal the frame. Then it discovers the plan is a machine too.",
+  body: `
+<p>Modernism in five moves:</p>
+<ul>
+<li><b>Loos (1908):</b> ornament is crime — actually: ornament is <em>labor wasted on style</em>.</li>
+<li><b>Gropius/Bauhaus (1919–33):</b> the school as laboratory; form derived from program, industry, and social purpose.</li>
+<li><b>Le Corbusier:</b> concrete-frame "Five Points" — pilotis lift the building, free plan, free façade, ribbon windows, roof garden. The house becomes "a machine for living in"; the Modulor scales it all to the body.</li>
+<li><b>Mies:</b> universal space — column grids, glass skins, and "less is more." The steel-and-glass box becomes the default grammar of global corporate architecture (for better and worse).</li>
+<li><b>Wright:</b> the opposite pole — organic architecture: buildings grown from site, materials, and human scale; the Prairie houses, Fallingwater's cantilevers over the stream.</li>
+</ul>
+<p>What unites them: the plan as generator, materials used according to their nature, and the conviction that form follows an honest logic rather than a style catalog. The mid-century verdict — that honesty itself became a style, and slab towers make brutal neighbors — is the next lesson's setup.</p>`,
+  quiz: [
+    { q: "What actually enables Corbusier's 'free plan'?", a: "The concrete frame carries all loads; walls become screens placed anywhere. Structure and enclosure are divorced — the plan is 'free' precisely because the structure is not." }
+  ],
+  exercises: ["Find a photo of the Villa Savoye and of Fallingwater. Both 'modern' — write down three words that describe each, and notice they barely overlap."]
+},
+{
+  num: 11, title: "Structural Art: Gaudí, Nervi, Candela, Otto, Snelson", phase: 1,
+  lede: "Your FORMA chapters, in their historical context — the century when engineers became sculptors.",
+  body: `
+<p>Parallel to modernism runs a thinner but deeper lineage: builders who let the force path itself generate the form, and the form turn out beautiful.</p>
+<ul>
+<li><b>Gaudí (1852–1926):</b> funicular models upside-down — the Colònia Güell crypt found by hanging weighted strings; Sagrada Família's inclined branching columns as inverted trees. Structure as literal revelation.</li>
+<li><b>Nervi (1891–1979):</b> ribbed concrete domes and floors where the pattern of the ribs <em>is</em> the stress field made visible (Palazzetto dello Sport). Ferro-cemento — a woven logic.</li>
+<li><b>Candela (1910–97):</b> 4-cm hypar shells over 30 m spans in Mexico City; the builder-mathematician who showed thin concrete is cheap if the shape is right.</li>
+<li><b>Frei Otto (1925–2015):</b> soap-film form-finding, the Munich 1972 cable-net canopies; the institute where physical experiments became a design science. (Fuller, his neighbor in lineage, systematized the tension side of the map.)</li>
+<li><b>Snelson (1927–2016):</b> Needle Tower — tensegrity as pure sculpture, proving the sculptor can precede the engineer.</li>
+</ul>
+<p>These five converge on today's parametric design: what they found by chains, films and models, we now compute — but the principle stands: <em>shape is the cheapest material</em>. A form in equilibrium with its loads needs almost no thickness to survive.</p>
+<p><em>The key idea:</em> this is the lineage you entered architecture through. Everything you learn in the other lessons is context for this: the history of form-finding IS your history.</p>`,
+  quiz: [
+    { q: "Why is a shape 'cheap' when it matches its funicular (force) path?", a: "When geometry follows the load path, the material carries pure compression or pure tension — no bending. Bending needs thickness; funicular form needs almost none. Efficiency comes from geometry, not quantity." }
+  ],
+  exercises: ["Revisit the FORMA lab, all four chapters, and place each one on this historical timeline."]
+},
+{
+  num: 12, title: "Now: Computation & the Turn to Climate", phase: 1,
+  lede: "The chain model becomes an algorithm — and architecture gets a new client: the planet.",
+  body: `
+<p>Three currents define the present:</p>
+<ul>
+<li><b>Parametric & computational design:</b> Gaudí's string model now runs in minutes — form-finding by dynamic relaxation, topology optimization (the computer literally carves a bridge down to its stress field). Geometry is back at the center, but as code.</li>
+<li><b>The environmental turn:</b> after a century of glass boxes, architecture re-learns sun, wind, mass and shade. Passive design, embodied carbon accounting, adaptive reuse ("the greenest building is the one already built").</li>
+<li><b>The digital-craft loop:</b> fabrication files flow straight from the model — complex curved geometry becomes buildable and affordable, closing the loop Otto opened with soap films.</li>
+</ul>
+<p><em>The key idea:</em> the pendulum of the whole course — from mass to frame, from ornament to honesty, from style to system — is now swinging toward <em>performance</em>: buildings judged by what they do (thermally, structurally, urbanely) more than by what they look like. The tools you'd learn in school (Grasshopper, Ladybug, Karamba) are exactly this phase's instruments.</p>`,
+  quiz: [
+    { q: "What did Frei Otto's soap films and today's topology optimization have in common?", a: "Both minimize with physics: Otto minimized surface area by letting a physical system relax; topology optimization minimizes compliance (strain energy) by letting an algorithm remove material. Both are form-finding — the designer sets boundaries, the process finds the form." }
+  ],
+  exercises: ["Search one image of a topology-optimized bridge or bracket. Notice how it looks like bone — because it solves the same problem bones solve."]
+},
+/* ---------- PHASE 3 ---------- */
+{
+  num: 13, title: "Reading & Drawing Plans", phase: 2,
+  lede: "Architects don't primarily make buildings — they make drawings that instruct buildings. Reading them is literacy; drawing them is speech.",
+  body: `
+<p>Three canonical cuts through any building, always at the same scale so they stack mentally:</p>
+<ul>
+<li><b>Plan</b> — the horizontal slice at ~1.5 m: rooms, walls, door swings, the choreography of movement. A plan is a diagram of choices made in sequence.</li>
+<li><b>Section</b> — the vertical slice: the true portrait of structure and light — where floors stack, where the roof lifts, how space breathes in height.</li>
+<li><b>Elevation</b> — the flat frontal portrait the public sees. The least honest drawing: it hides depth and structure.</li>
+</ul>
+<p>Reading habits: find the entry; trace the route to the most important room; find the thick walls (they mark hierarchy); note what the section does at the moment of entry (compression-release from Lesson 5). A good plan reads like a good sentence: subject (major space), verbs (circulation), punctuation (thresholds).</p>
+<p>Drawing: architects' plans are cut <em>through</em> walls (poché — solid black where the knife passes) and look down at floors below. Scale notation (1:100 etc.) is the contract between paper and world. You'll practice this in the exercise.</p>`,
+  quiz: [
+    { q: "Why draw wall cuts as thick black (poché) rather than thin lines?", a: "The cut distinguishes what is sliced (walls — solid, drawn heavy) from what is seen beyond (floors, furniture — light). It makes the plan an x-ray: solid and void legible at a glance." }
+  ],
+  exercises: ["Measure and sketch the plan of one room of your home at 1:50 (1 m = 2 cm). Include door swings and furniture. It will teach you more about plans than reading ten."]
+},
+{
+  num: 14, title: "Site & Climate", phase: 2,
+  lede: "There are no buildings, only interventions in a place. The site is the first client and the one that never leaves.",
+  body: `
+<p>Every site hands you a brief before you draw a line:</p>
+<ul>
+<li><b>Sun path:</b> in the northern temperate zone, south light is the good light — warm, low in winter, high and easy to shade in summer. Orient living spaces to it; put storage, stairs and garages on the north.</li>
+<li><b>Wind & rain:</b> prevailing winds suggest where to open and where to wall; roofs are drainage diagrams.</li>
+<li><b>Topography & water:</b> the cheapest structure steps with the ground rather than fighting it; water must always be given somewhere to go.</li>
+<li><b>Approach & view:</b> where people come from and what they should see first — the beginning of any procession.</li>
+<li><b>Neighbors & rules:</b> setbacks, sight lines, the quiet negotiations that make buildings citizens rather than objects.</li>
+</ul>
+<p>The classic warm-climate toolkit: shade + cross-ventilation + thermal mass for cool nights (the courtyard house — used from Pompeii to the Alhambra to Malibu). The classic cold-climate one: compact volume, small north windows, big insulated envelope, swallow the sun.</p>
+<p><em>The key idea:</em> "genius loci" — the spirit of the place — is not mysticism; it is a checklist of physical facts to respect or beautifully contradict.</p>`,
+  quiz: [
+    { q: "Why does a courtyard house work in hot dry climates?", a: "The courtyard is a cool air pool shaded all day; at night it radiates heat to the sky and drains cooler air through the rooms. Mass walls flatten the day's temperature swing. It is a passive machine using geometry, not energy." }
+  ],
+  exercises: ["Go outside. Find south (sun at midday in the northern hemisphere — or imagine it). Now judge your own building: which rooms get the best light, and did anyone design that?"]
+},
+{
+  num: 15, title: "Program & Circulation", phase: 2,
+  lede: "Before form: a list of what must happen in the building — and the choreography that connects it.",
+  body: `
+<p><b>Program</b> is the inventory of spaces and their requirements: sizes, relationships, light needs, noise tolerance, privacy. The raw program is a client's wish list; the <em>interpreted</em> program is the architect's discovery of what the client actually needs (a family that asks for a bigger kitchen may need a place where people naturally gather — which might be a bench, not a room).</p>
+<p><b>Circulation</b> is program in motion: the path diagram. Key patterns:</p>
+<ul>
+<li><b>Linear</b> (corridor): efficient, clear, separates servers from served spaces.</li>
+<li><b>Radial</b> (central hall): monumental, makes the middle meaningful — power architecture's favorite.</li>
+<li><b>Loop / enfilade</b>: rooms flowing room-to-room — domestic intimacy or gallery sequences.</li>
+<li><b>Free plan matrix</b>: circulation dissolved into open space — flexibility at the price of quiet.</li>
+</ul>
+<p>Adjacent with it: <b>zoning</b> public→private, service→served, loud→quiet; and <b>thresholds</b> — every change of zone deserves a designed moment (a step, a beam, a narrowing) or the building feels like an undifferentiated warehouse of rooms.</p>
+<p><em>The key idea:</em> a plan is a social diagram. Who meets whom, who avoids whom, who is welcomed and who is filtered — every school, prison, church and café plan is an ideology drawn in walls.</p>`,
+  quiz: [
+    { q: "A library needs silence and also a busy entrance. What's the standard parti?", a: "Zoning by noise gradient: lobby/social/media at entry, quieter reading deeper in, with the reading room as the rewarded terminus of the procession. Circulation is a filter chain from loud to sacred." }
+  ],
+  exercises: ["Draw the circulation diagram of your home in circles and arrows, no walls. Is it a loop, a corridor, or a hub? Does it work?"]
+},
+{
+  num: 16, title: "Detail & Skin", phase: 2,
+  lede: "\"God is in the details\" — because at the joint, physics, craft and character are all visible at once.",
+  body: `
+<p>A building's rhetoric is set by its massing, but its <em>credibility</em> is set at 1:1. Three detail cultures:</p>
+<ul>
+<li><b>The carved joint</b> (classical): moldings negotiate shadow lines so stone reads as stone under any sun.</li>
+<li><b>The honest node</b> (modern): the beam-column moment or the mullion section shown as what it is — Mies's details are almost diagrams.</li>
+<li><b>The weather skin</b> (contemporary): the wall as layered system — structure, insulation, vapor control, water barrier, finish — where one wrong layer order rots a building silently.</li>
+</ul>
+<p>Details worth learning to see: how the roof meets the sky (parapet, eave, cornice — the building's "hat"); how the wall meets the ground (base, waterline, shadow gap); how openings are framed (deep reveals catch shadow and read as thick-protection vs. flush-crisp); how materials transition to each other (a reglet, a reveal — or the amateur's butt joint).</p>
+<p><em>The key idea:</em> detailing is where material honesty (Lesson 4) becomes checkable. A section through any corner of a building will tell you the architect's actual values, regardless of the renderings.</p>`,
+  quiz: [
+    { q: "Why do good buildings avoid letting dissimilar materials touch directly (e.g., stone on concrete)?", a: "Differential movement: materials expand, settle and drain differently; direct contact cracks and stains. A reveal or reglet — a designed shadow gap — isolates them, and the gap looks intentional rather than accidental." }
+  ],
+  exercises: ["Photograph the worst detail you can find this week (house, mall, street). Then say exactly why it fails: water, movement, or craft?"]
+},
+{
+  num: 17, title: "Capstone: Design a Pavilion", phase: 2,
+  lede: "Now you design. A small building, complete from site to skin — and I critique it until it's good.",
+  body: `
+<p><b>The brief:</b> a pavilion for one purpose of your choosing — a reading pavilion, tea pavilion, a stage, a memorial — with a footprint of no more than 50 m², in a real place you know (a park corner, your street, a rooftop).</p>
+<p><b>Required outputs</b> (hand sketches are better than digital for learning):</p>
+<ol>
+<li><b>Site plan</b> 1:200 — pavilion in its place, sun path marked, entry approach shown.</li>
+<li><b>Plan</b> 1:50 — with poché walls and furniture.</li>
+<li><b>Two sections</b> 1:50 — one through the main space, one showing entry compression-release.</li>
+<li><b>One elevation</b> + one perspective sketch of the arrival view.</li>
+<li><b>Structure statement</b> — one paragraph: which spanning mechanism (Lesson 1), what material (Lesson 4), and why the form fits the loads.</li>
+</ol>
+<p><b>Work in this order</b> — site → parti → plan → section → structure check → skin. Never the reverse. When drafts exist, present them through the tutor buttons below: I will critique in the tradition of a studio review — hard but specific — and we iterate until the pavilion is genuinely good.</p>
+<p><em>This is the whole course compressed:</em> gravity, history, light, site, program and detail, all in one small building. That is exactly what real architecture is.</p>`,
+  quiz: [
+    { q: "Why design site → parti → plan, not façade first?", a: "Façade-first designs bake a mask onto an unresolved organism; the plan then gets distorted to serve the picture. Process that starts from place and choreography lets the skin be a truthful summary — the entire lesson of modernism." }
+  ],
+  exercises: ["Start the capstone: choose the purpose and the real site, and report both. Then we begin the parti together."]
+}
+];
+
+/* ============================================================
+   Build the DOM
+   ============================================================ */
+const nav = document.getElementById('lessonNav');
+const content = document.getElementById('content');
+const KEY = 'forma-course-progress-v1';
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { progress = {}; }
+let lastIdx = 0;
+
+const homeBtn = document.createElement('button');
+homeBtn.className = 'lessonBtn';
+homeBtn.innerHTML = '<span class="tick"></span><span>⌂ Home</span>';
+homeBtn.addEventListener('click', () => showHome());
+nav.appendChild(homeBtn);
+PHASES.forEach(ph => {
+  const h = document.createElement('div');
+  h.className = 'phase';
+  h.textContent = ph.name;
+  nav.appendChild(h);
+  ph.lessons.forEach(idx => {
+    const L = LESSONS[idx];
+    const b = document.createElement('button');
+    b.className = 'lessonBtn';
+    b.dataset.idx = idx;
+    b.innerHTML = '<span class="tick">' + (progress[idx] ? '✓' : '') + '</span>'
+      + '<span class="num">' + L.num + '</span><span>' + L.title + '</span>';
+    b.addEventListener('click', () => showLesson(idx));
+    nav.appendChild(b);
+  });
+});
+
+function tutorPrompt(text) {
+  /* window.hermes.send: the Hermes chat receives this as a user message. */
+  if (window.hermes && window.hermes.send) { window.hermes.send(text); return; }
+  alert('To reach your live tutor, open this course inside the Hermes preview pane.\n\nOr paste this into the chat:\n\n' + text);
+}
+
+function renderLesson(L, idx) {
+  const quizHtml = L.quiz.map((q, i) =>
+    '<div class="q">' + q.q + '</div>'
+    + '<details><summary>show answer</summary><p>' + q.a + '</p></details>'
+  ).join('');
+  const exHtml = L.exercises.map((e, i) =>
+    '<button class="tutorBtn" data-send="' + i + '">' + e + '</button>'
+  ).join('');
+  const art = document.createElement('article');
+  art.dataset.idx = idx;
+  art.innerHTML =
+    '<p class="kicker">Phase ' + (L.phase === 0 ? 'I' : (L.phase === 1 ? 'II' : 'III')) + ' · Lesson ' + L.num + ' of 17</p>'
+    + '<h2>' + L.title + '</h2>'
+    + '<p class="lede">' + L.lede + '</p>'
+    + L.body
+    + (L.lab ? '<div class="card"><h4>FORMA lab tie-in</h4><p>' + L.lab
+        + ' <a class="labLink" href="index.html" target="_blank">open lab ↗</a></p></div>' : '')
+    + '<div class="quiz"><h4>Check yourself</h4>' + quizHtml + '</div>'
+    + '<div class="tutorBox"><h4>Tutor</h4>'
+    + '<p>These buttons send your work to your tutor (me, in the Hermes chat). '
+    + 'I will read it, critique it, and answer as a real teacher — not a script.</p>'
+    + '<div class="tutorBtns">' + exHtml + '</div></div>'
+    + '<div class="footerNav">'
+    + (idx > 0 ? '<button data-nav="' + (idx-1) + '">← Lesson ' + LESSONS[idx-1].num + '</button>' : '<span></span>')
+    + (idx < LESSONS.length - 1 ? '<button data-nav="' + (idx+1) + '">Lesson ' + LESSONS[idx+1].num + ' →</button>' : '<span></span>')
+    + '</div>'
+    + '<button class="doneBtn' + (progress[idx] ? ' done' : '') + '" data-done="' + idx + '">'
+    + (progress[idx] ? '✓ completed — click to un-complete' : 'Mark lesson complete') + '</button>'
+    + '<button class="doneBtn" data-home="1" style="margin-top:10px">⌂ Back to course home</button>';
+  return art;
+}
+
+function showHome() {
+  document.querySelectorAll('article, #home').forEach(a => a.remove());
+  const home = document.createElement('div');
+  home.id = 'home';
+  home.innerHTML = homeHtml();
+  content.appendChild(home);
+  content.scrollTop = 0;
+}
+
+function homeHtml() {
+  const n = Object.keys(progress).filter(k => progress[k]).length;
+  let last = lastIdx;
+  try { const l = +(localStorage.getItem('forma-course-last') || '0'); if (l > last) last = l; } catch (e) {}
+  const lastL = LESSONS[last] ? LESSONS[last] : LESSONS[0];
+  const resume = n > 0
+    ? '<button class="primaryBtn" data-jump="' + last + '">Continue: Lesson ' + lastL.num + ' — ' + lastL.title + '</button>'
+    : '<button class="primaryBtn" data-jump="0">Start the course →</button>';
+  const phaseRows = PHASES.map(ph => {
+    const done = ph.lessons.filter(i => progress[i]).length;
+    const first = ph.lessons.find(i => !progress[i]);
+    const target = (first === undefined) ? ph.lessons[0] : first;
+    return '<div class="phRow">'
+      + '<button data-jump="' + target + '">' + ph.name + '</button>'
+      + '<span class="meta">' + done + '/' + ph.lessons.length + '</span>'
+      + '<span class="mini"><i style="width:' + (100 * done / ph.lessons.length) + '%"></i></span>'
+      + '</div>';
+  }).join('');
+  return ''
+    + '<section class="hero">'
+    + '<p class="kicker">Architecture · self-paced course</p>'
+    + '<h1>FORMA</h1>'
+    + '<p class="lede">A spine course in structural thinking: three ways to span, the history that repeats them, and the practice of designing with them. Seventeen lessons, three phases, one capstone pavilion.</p>'
+    + '<div class="heroCtas">' + resume
+    + '<a class="ghostBtn" href="index.html" target="_blank">Open the FORMA lab ↗</a></div>'
+    + '<div class="stats">'
+    + '<div><b>17</b><span>lessons</span></div>'
+    + '<div><b>3</b><span>phases</span></div>'
+    + '<div><b>1</b><span>capstone</span></div>'
+    + '<div><b>' + n + '</b><span>complete</span></div>'
+    + '</div>'
+    + '</section>'
+    + '<section class="labBanner"><b>FORMA lab</b><p>Play with catenaries, hypars, soap films and tensegrity while you learn the theory behind them.</p>'
+    + '<a class="labLink" href="index.html" target="_blank">open lab ↗</a></section>'
+    + '<section class="hcard"><h4>Course map — click a phase to jump in</h4>' + phaseRows + '</section>'
+    + '<section class="hcard"><h4>What you\'ll learn</h4><ul class="learnList">'
+    + '<li>Read any structure and know <b>where the compression goes</b>.</li>'
+    + '<li>See arch thrust, vaults, domes and Gothic buttressing as one idea: <b>redirect the forces</b>.</li>'
+    + '<li>Recognise the material treaties: stone, timber, steel, concrete.</li>'
+    + '<li>Walk the history from Egypt and Greece to modernism and computational form-finding.</li>'
+    + '<li>Read plans, sections and elevations; read a site and a program.</li>'
+    + '<li>Design a pavilion from site → parti → plan → section → skin.</li>'
+    + '</ul></section>';
+}
+
+function showLesson(idx) {
+  document.querySelectorAll('article, #home').forEach(a => a.remove());
+  lastIdx = idx;
+  try { localStorage.setItem('forma-course-last', idx); } catch (e) {}
+  const L = LESSONS[idx];
+  const art = renderLesson(L, idx);
+  art.classList.add('on');
+  content.appendChild(art);
+  content.scrollTop = 0;
+  document.querySelectorAll('.lessonBtn').forEach(b =>
+    b.classList.toggle('on', +b.dataset.idx === idx));
+}
+
+content.addEventListener('click', ev => {
+  const t = ev.target.closest('button');
+  if (!t) return;
+  if (t.dataset.home !== undefined) { showHome(); return; }
+  if (t.dataset.jump !== undefined) { showLesson(+t.dataset.jump); return; }
+  if (t.dataset.nav !== undefined) { showLesson(+t.dataset.nav); return; }
+  if (t.dataset.done !== undefined) {
+    const idx = +t.dataset.done;
+    progress[idx] = !progress[idx];
+    try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) {}
+    refreshChrome(idx);
+    return;
+  }
+  if (t.dataset.send !== undefined) {
+    const L = LESSONS[currentIdx()];
+    tutorPrompt('[FORMA course · Lesson ' + L.num + ': ' + L.title + '] '
+      + L.exercises[+t.dataset.send] + ' — please tutor me on this.');
+  }
+});
+
+function currentIdx() {
+  const a = document.querySelector('article');
+  return a ? +a.dataset.idx : 0;
+}
+
+function refreshChrome(idx) {
+  const n = Object.keys(progress).filter(k => progress[k]).length;
+  document.getElementById('progressLabel').textContent = n + ' / 17 lessons complete';
+  document.getElementById('progressFill').style.width = (100 * n / 17) + '%';
+  document.querySelectorAll('.lessonBtn').forEach(b => {
+    b.querySelector('.tick').textContent = progress[b.dataset.idx] ? '✓' : '';
+  });
+  const d = document.querySelector('.doneBtn');
+  if (d) {
+    d.classList.toggle('done', !!progress[idx]);
+    d.textContent = progress[idx] ? '✓ completed — click to un-complete' : 'Mark lesson complete';
+  }
+}
+
+(function init() {
+  let done = 0;
+  Object.keys(progress).forEach(k => { if (progress[k]) done++; });
+  if (done > 0) {
+    let start = lastIdx;
+    try { const l = +(localStorage.getItem('forma-course-last') || '0'); if (l > start) start = l; } catch (e) {}
+    showLesson(start);
+  } else {
+    showHome();
+  }
+  refreshChrome(0);
+})();
+</script>
+</body>
+</html>
